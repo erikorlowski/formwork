@@ -8,4 +8,4 @@ export const contactFromWebhook = internalMutation({
     await ctx.db.insert("submissions", args);
     return null;
   },
-});
+}); 
