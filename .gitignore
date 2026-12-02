@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Environment variables (CONVEX_DEPLOYMENT, deploy keys, secrets)
+.env
+.env.local
+.env.*.local
+
+# Convex local backend data / state
+.convex/
+
+# Build output
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test / coverage
+coverage/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Note: convex/_generated/ is intentionally NOT ignored.
+# Convex recommends committing it so code typechecks without running `npx convex dev`.
