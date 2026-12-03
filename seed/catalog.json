@@ -1,0 +1,398 @@
+{
+  "hardwareDevices": [
+    {
+      "slug": "talonfx",
+      "title": "TalonFX",
+      "shortTitle": "TalonFX",
+      "tooltip": "Brushless motor controller built into Kraken X60 and Falcon 500 motors. Settings are applied as one TalonFXConfiguration.",
+      "constructorStyle": "new TalonFX(int deviceId, String canbus)"
+    },
+    {
+      "slug": "sparkmax",
+      "title": "SparkMax",
+      "shortTitle": "SparkMax",
+      "tooltip": "REV motor controller for NEO and NEO 550 brushless motors, or brushed motors. Settings go in a SparkMaxConfig applied with configure().",
+      "constructorStyle": "new SparkMax(int deviceId, MotorType type)"
+    },
+    {
+      "slug": "cancoder",
+      "title": "CANcoder",
+      "shortTitle": "CANcoder",
+      "tooltip": "CTRE absolute magnetic encoder on the CAN bus, usually mounted on a swerve module's steering axis.",
+      "constructorStyle": "new CANcoder(int deviceId, String canbus)"
+    },
+    {
+      "slug": "pigeon2",
+      "title": "Pigeon2",
+      "shortTitle": "Pigeon2",
+      "tooltip": "CTRE IMU (gyro). Reports yaw, pitch and roll; the drivetrain uses yaw for field-relative driving.",
+      "constructorStyle": "new Pigeon2(int deviceId, String canbus)"
+    },
+    {
+      "slug": "digitalinput",
+      "title": "DigitalInput",
+      "shortTitle": "DigitalInput",
+      "tooltip": "A switch or sensor on a roboRIO DIO port, such as a limit switch or beam break. Many switches read true when not pressed.",
+      "constructorStyle": "new DigitalInput(int channel)"
+    },
+    {
+      "slug": "dutycycleencoder",
+      "title": "DutyCycleEncoder (REV Through Bore / CTRE Mag Encoder, absolute mode)",
+      "shortTitle": "DutyCycleEncoder",
+      "tooltip": "Absolute encoder read through a roboRIO DIO port as a duty-cycle signal.",
+      "constructorStyle": "new DutyCycleEncoder(int channel, double fullRange, double expectedZero)"
+    },
+    {
+      "slug": "doublesolenoid",
+      "title": "DoubleSolenoid",
+      "shortTitle": "DoubleSolenoid",
+      "tooltip": "Two-way pneumatic valve with forward and reverse solenoids, on a CTRE PCM or REV Pneumatic Hub.",
+      "constructorStyle": "new DoubleSolenoid(int module, PneumaticsModuleType moduleType, int forwardChannel, int reverseChannel)"
+    },
+    {
+      "slug": "compressor",
+      "title": "Compressor",
+      "shortTitle": "Compressor",
+      "tooltip": "",
+      "constructorStyle": "new Compressor(int module, PneumaticsModuleType moduleType)"
+    },
+    {
+      "slug": "addressableled",
+      "title": "AddressableLED",
+      "shortTitle": "AddressableLED",
+      "tooltip": "Strip of individually addressable RGB LEDs on a roboRIO PWM port. Only one AddressableLED is allowed per roboRIO.",
+      "constructorStyle": "new AddressableLED(int port)"
+    },
+    {
+      "slug": "pwmsparkmax",
+      "title": "PWMSparkMax",
+      "shortTitle": "PWMSparkMax",
+      "tooltip": "SPARK MAX driven by a PWM signal instead of CAN. Simpler wiring, but no onboard configuration or sensor feedback.",
+      "constructorStyle": "new PWMSparkMax(int channel)"
+    },
+    {
+      "slug": "powerdistribution",
+      "title": "PowerDistribution",
+      "shortTitle": "PowerDistribution",
+      "tooltip": "CTRE PDP or REV PDH. Reads battery voltage, total current and per-channel current for logging.",
+      "constructorStyle": "new PowerDistribution(int module, ModuleType moduleType)"
+    }
+  ],
+  "deviceParameters": [
+    {
+      "slug": "talonfx-device-id",
+      "hardwareDeviceSlug": "talonfx",
+      "title": "Device ID",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new TalonFX(12, \"canivore\")"
+    },
+    {
+      "slug": "talonfx-can-bus",
+      "hardwareDeviceSlug": "talonfx",
+      "title": "CAN Bus",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new TalonFX(12, \"canivore\")  // use \"rio\" for the roboRIO's built-in bus"
+    },
+    {
+      "slug": "talonfx-neutral-mode",
+      "hardwareDeviceSlug": "talonfx",
+      "title": "Neutral Mode",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.MotorOutput.NeutralMode = NeutralModeValue.Brake; motor.getConfigurator().apply(config);"
+    },
+    {
+      "slug": "talonfx-inverted",
+      "hardwareDeviceSlug": "talonfx",
+      "title": "Inverted",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;"
+    },
+    {
+      "slug": "talonfx-stator-current-limit",
+      "hardwareDeviceSlug": "talonfx",
+      "title": "Stator Current Limit",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.CurrentLimits.StatorCurrentLimit = 80; config.CurrentLimits.StatorCurrentLimitEnable = true;"
+    },
+    {
+      "slug": "talonfx-slot0-kp",
+      "hardwareDeviceSlug": "talonfx",
+      "title": "Slot 0 Proportional Gain (kP) for Closed-Loop Position and Velocity Control",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.Slot0.kP = 0.12;"
+    },
+    {
+      "slug": "sparkmax-can-id",
+      "hardwareDeviceSlug": "sparkmax",
+      "title": "CAN ID",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new SparkMax(21, MotorType.kBrushless)"
+    },
+    {
+      "slug": "sparkmax-motor-type",
+      "hardwareDeviceSlug": "sparkmax",
+      "title": "Motor Type",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new SparkMax(21, MotorType.kBrushless)"
+    },
+    {
+      "slug": "sparkmax-idle-mode",
+      "hardwareDeviceSlug": "sparkmax",
+      "title": "Idle Mode",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.idleMode(IdleMode.kBrake); motor.configure(config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters);"
+    },
+    {
+      "slug": "sparkmax-smart-current-limit",
+      "hardwareDeviceSlug": "sparkmax",
+      "title": "Smart Current Limit",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.smartCurrentLimit(40);"
+    },
+    {
+      "slug": "sparkmax-inverted",
+      "hardwareDeviceSlug": "sparkmax",
+      "title": "Inverted",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.inverted(true);"
+    },
+    {
+      "slug": "cancoder-device-id",
+      "hardwareDeviceSlug": "cancoder",
+      "title": "Device ID",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new CANcoder(31, \"canivore\")"
+    },
+    {
+      "slug": "cancoder-magnet-offset",
+      "hardwareDeviceSlug": "cancoder",
+      "title": "Magnet Offset",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.MagnetSensor.MagnetOffset = -0.387; encoder.getConfigurator().apply(config);"
+    },
+    {
+      "slug": "cancoder-sensor-direction",
+      "hardwareDeviceSlug": "cancoder",
+      "title": "Sensor Direction",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.MagnetSensor.SensorDirection = SensorDirectionValue.CounterClockwise_Positive;"
+    },
+    {
+      "slug": "pigeon2-device-id",
+      "hardwareDeviceSlug": "pigeon2",
+      "title": "Device ID",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new Pigeon2(40, \"canivore\")"
+    },
+    {
+      "slug": "pigeon2-mount-pose-yaw",
+      "hardwareDeviceSlug": "pigeon2",
+      "title": "Mount Pose Yaw",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "config.MountPose.MountPoseYaw = 90; pigeon.getConfigurator().apply(config);"
+    },
+    {
+      "slug": "digitalinput-channel",
+      "hardwareDeviceSlug": "digitalinput",
+      "title": "Channel",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new DigitalInput(0)"
+    },
+    {
+      "slug": "dutycycleencoder-channel",
+      "hardwareDeviceSlug": "dutycycleencoder",
+      "title": "Channel",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new DutyCycleEncoder(1, 360.0, 117.4)"
+    },
+    {
+      "slug": "dutycycleencoder-full-range",
+      "hardwareDeviceSlug": "dutycycleencoder",
+      "title": "Full Range",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new DutyCycleEncoder(1, 360.0, 117.4)"
+    },
+    {
+      "slug": "dutycycleencoder-expected-zero",
+      "hardwareDeviceSlug": "dutycycleencoder",
+      "title": "Expected Zero",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new DutyCycleEncoder(1, 360.0, 117.4)"
+    },
+    {
+      "slug": "doublesolenoid-module-type",
+      "hardwareDeviceSlug": "doublesolenoid",
+      "title": "Module Type",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new DoubleSolenoid(PneumaticsModuleType.REVPH, 0, 1)"
+    },
+    {
+      "slug": "doublesolenoid-forward-channel",
+      "hardwareDeviceSlug": "doublesolenoid",
+      "title": "Forward Channel",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new DoubleSolenoid(PneumaticsModuleType.REVPH, 0, 1)"
+    },
+    {
+      "slug": "doublesolenoid-reverse-channel",
+      "hardwareDeviceSlug": "doublesolenoid",
+      "title": "Reverse Channel",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new DoubleSolenoid(PneumaticsModuleType.REVPH, 0, 1)"
+    },
+    {
+      "slug": "compressor-module-type",
+      "hardwareDeviceSlug": "compressor",
+      "title": "Module Type",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new Compressor(PneumaticsModuleType.REVPH)"
+    },
+    {
+      "slug": "compressor-pressure-range",
+      "hardwareDeviceSlug": "compressor",
+      "title": "Pressure Range",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "compressor.enableAnalog(80, 120);  // REV Pneumatic Hub with an analog pressure sensor only"
+    },
+    {
+      "slug": "addressableled-port",
+      "hardwareDeviceSlug": "addressableled",
+      "title": "PWM Port",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new AddressableLED(9)"
+    },
+    {
+      "slug": "addressableled-length",
+      "hardwareDeviceSlug": "addressableled",
+      "title": "Length",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "led.setLength(60);  // call once, before setData() and start()"
+    },
+    {
+      "slug": "pwmsparkmax-channel",
+      "hardwareDeviceSlug": "pwmsparkmax",
+      "title": "Channel",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new PWMSparkMax(0)"
+    },
+    {
+      "slug": "pwmsparkmax-inverted",
+      "hardwareDeviceSlug": "pwmsparkmax",
+      "title": "Inverted",
+      "configuredInInitialConstructor": false,
+      "configurationStyle": "motor.setInverted(true);"
+    },
+    {
+      "slug": "powerdistribution-module",
+      "hardwareDeviceSlug": "powerdistribution",
+      "title": "CAN ID",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new PowerDistribution(1, ModuleType.kRev)"
+    },
+    {
+      "slug": "powerdistribution-module-type",
+      "hardwareDeviceSlug": "powerdistribution",
+      "title": "Module Type",
+      "configuredInInitialConstructor": true,
+      "configurationStyle": "new PowerDistribution(1, ModuleType.kRev)"
+    }
+  ],
+  "commonClasses": [
+    {
+      "slug": "rotation2d",
+      "title": "Rotation2d",
+      "tooltip": "An angle in 2D, stored as a rotation. edu.wpi.first.math.geometry.Rotation2d Returned by Pigeon2.getRotation2d() and used for robot heading.",
+      "qualifiedName": "edu.wpi.first.math.geometry.Rotation2d"
+    },
+    {
+      "slug": "pose2d",
+      "title": "Pose2d",
+      "tooltip": "A position on the field (x, y in meters) plus a heading. edu.wpi.first.math.geometry.Pose2d",
+      "qualifiedName": "edu.wpi.first.math.geometry.Pose2d"
+    },
+    {
+      "slug": "translation2d",
+      "title": "Translation2d",
+      "tooltip": "An x, y offset in meters, e.g. where a swerve module sits relative to the robot center. edu.wpi.first.math.geometry.Translation2d",
+      "qualifiedName": "edu.wpi.first.math.geometry.Translation2d"
+    },
+    {
+      "slug": "chassisspeeds",
+      "title": "ChassisSpeeds",
+      "tooltip": "How fast the whole robot is moving: forward (vx), sideways (vy) and turning (omega). edu.wpi.first.math.kinematics.ChassisSpeeds",
+      "qualifiedName": "edu.wpi.first.math.kinematics.ChassisSpeeds"
+    },
+    {
+      "slug": "swervemodulestate",
+      "title": "SwerveModuleState",
+      "tooltip": "Speed and angle for one swerve module. edu.wpi.first.math.kinematics.SwerveModuleState",
+      "qualifiedName": "edu.wpi.first.math.kinematics.SwerveModuleState"
+    },
+    {
+      "slug": "command",
+      "title": "Command",
+      "tooltip": "An action the robot performs, scheduled by the command scheduler. edu.wpi.first.wpilibj2.command.Command",
+      "qualifiedName": "edu.wpi.first.wpilibj2.command.Command"
+    },
+    {
+      "slug": "trigger",
+      "title": "Trigger",
+      "tooltip": "A condition, such as a button press, that starts or stops a Command. edu.wpi.first.wpilibj2.command.button.Trigger",
+      "qualifiedName": "edu.wpi.first.wpilibj2.command.button.Trigger"
+    },
+    {
+      "slug": "statussignal",
+      "title": "StatusSignal<T>",
+      "tooltip": "A live value read from a CTRE Phoenix 6 device, such as TalonFX.getPosition(). Call refresh() before getValue() for a fresh reading. com.ctre.phoenix6.StatusSignal",
+      "qualifiedName": "com.ctre.phoenix6.StatusSignal"
+    },
+    {
+      "slug": "angle",
+      "title": "Angle",
+      "tooltip": "A typed angle measurement from the WPILib units library. Phoenix 6 position getters return StatusSignal<Angle>. edu.wpi.first.units.measure.Angle",
+      "qualifiedName": "edu.wpi.first.units.measure.Angle"
+    },
+    {
+      "slug": "optional",
+      "title": "Optional<T>",
+      "tooltip": "A value that may be missing. DriverStation.getAlliance() returns Optional<Alliance> because the alliance is unknown until the robot connects to the field. java.util.Optional",
+      "qualifiedName": "java.util.Optional"
+    },
+    {
+      "slug": "doublesupplier",
+      "title": "DoubleSupplier",
+      "tooltip": "A function that returns a double when called. Commands take joystick axes as DoubleSupplier so they read the current value every loop. java.util.function.DoubleSupplier",
+      "qualifiedName": "java.util.function.DoubleSupplier"
+    },
+    {
+      "slug": "supplier",
+      "title": "Supplier<T>",
+      "tooltip": "",
+      "qualifiedName": ""
+    },
+    {
+      "slug": "invertedvalue",
+      "title": "InvertedValue",
+      "tooltip": "Which direction counts as positive for a TalonFX: CounterClockwise_Positive or Clockwise_Positive. com.ctre.phoenix6.signals.InvertedValue",
+      "qualifiedName": "com.ctre.phoenix6.signals.InvertedValue"
+    },
+    {
+      "slug": "neutralmodevalue",
+      "title": "NeutralModeValue",
+      "tooltip": "What a TalonFX does with zero output: Brake or Coast. com.ctre.phoenix6.signals.NeutralModeValue",
+      "qualifiedName": "com.ctre.phoenix6.signals.NeutralModeValue"
+    },
+    {
+      "slug": "motortype",
+      "title": "SparkLowLevel.MotorType",
+      "tooltip": "kBrushless for NEO motors, kBrushed for brushed motors. Setting this wrong on a NEO can damage it. com.revrobotics.spark.SparkLowLevel.MotorType",
+      "qualifiedName": "com.revrobotics.spark.SparkLowLevel.MotorType"
+    },
+    {
+      "slug": "pneumaticsmoduletype",
+      "title": "PneumaticsModuleType",
+      "tooltip": "CTREPCM or REVPH: which pneumatics module the solenoid or compressor is wired to. edu.wpi.first.wpilibj.PneumaticsModuleType",
+      "qualifiedName": "edu.wpi.first.wpilibj.PneumaticsModuleType"
+    }
+  ]
+}
