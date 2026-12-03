@@ -2,7 +2,7 @@
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { getTeam, requireTeam } from "./lib/team";
+import { getTeamIfSignedIn, requireTeam } from "./lib/team";
 
 export const MAX_COMPUTERS_PER_TEAM = 50;
 const MAX_NAME_LENGTH = 60;
@@ -53,12 +53,14 @@ const computerView = v.object({
   ),
 });
 
-/** The Team's Computers, oldest first, each with its Project. */
+/** The Team's Computers, oldest first, each with its Project. Null when signed out. */
 export const list = query({
   args: {},
-  returns: v.array(computerView),
+  returns: v.union(v.null(), v.array(computerView)),
   handler: async (ctx) => {
-    const { team } = await getTeam(ctx);
+    const signedIn = await getTeamIfSignedIn(ctx);
+    if (signedIn === null) return null;
+    const { team } = signedIn;
     if (team === null) return [];
     const computers = await ctx.db
       .query("computers")

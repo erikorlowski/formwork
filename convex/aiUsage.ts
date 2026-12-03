@@ -4,7 +4,7 @@ import { internalMutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { DEFAULT_MONTHLY_AI_LIMIT, getTeam, MONTH_PATTERN, monthOf, teamForUser } from "./lib/team";
+import { DEFAULT_MONTHLY_AI_LIMIT, getTeamIfSignedIn, MONTH_PATTERN, monthOf, teamForUser } from "./lib/team";
 
 async function usageRow(ctx: MutationCtx, teamId: Id<"teams">, month: string) {
   return await ctx.db
@@ -16,14 +16,16 @@ async function usageRow(ctx: MutationCtx, teamId: Id<"teams">, month: string) {
 /**
  * How many AI requests the Team has used in `month` and its limit. Live for
  * everyone on the Team. The client passes the current UTC month ("YYYY-MM"),
- * because queries don't read the clock.
+ * because queries don't read the clock. Null when signed out.
  */
 export const current = query({
   args: { month: v.string() },
-  returns: v.object({ month: v.string(), used: v.number(), limit: v.number() }),
+  returns: v.union(v.null(), v.object({ month: v.string(), used: v.number(), limit: v.number() })),
   handler: async (ctx, { month }) => {
     if (!MONTH_PATTERN.test(month)) throw new ConvexError({ code: "INVALID_MONTH" as const });
-    const { team } = await getTeam(ctx);
+    const signedIn = await getTeamIfSignedIn(ctx);
+    if (signedIn === null) return null;
+    const { team } = signedIn;
     if (team === null) return { month, used: 0, limit: DEFAULT_MONTHLY_AI_LIMIT };
     const row = await ctx.db
       .query("aiUsage")

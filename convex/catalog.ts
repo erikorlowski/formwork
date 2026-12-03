@@ -3,14 +3,14 @@
 import { internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { requireUserId } from "./lib/team";
+import { getAuthUserId } from "@convex-dev/auth/server";
 
 const MAX_ITEMS = 500;
 
-/** The whole catalog, in CMS order, with each device's parameters nested. */
+/** The whole catalog, in CMS order, with each device's parameters nested. Null when signed out. */
 export const get = query({
   args: {},
-  returns: v.object({
+  returns: v.union(v.null(), v.object({
     hardwareDevices: v.array(
       v.object({
         slug: v.string(),
@@ -31,9 +31,9 @@ export const get = query({
     commonClasses: v.array(
       v.object({ slug: v.string(), title: v.string(), tooltip: v.string(), qualifiedName: v.string() }),
     ),
-  }),
+  })),
   handler: async (ctx) => {
-    await requireUserId(ctx);
+    if ((await getAuthUserId(ctx)) === null) return null;
     const devices = await ctx.db.query("hardwareDevices").withIndex("by_sortOrder").take(MAX_ITEMS);
     const hardwareDevices = await Promise.all(
       devices.map(async (device) => {

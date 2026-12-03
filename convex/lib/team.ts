@@ -26,11 +26,16 @@ export async function teamNameOf(ctx: QueryCtx, userId: Id<"users">): Promise<st
   return name ?? "";
 }
 
-/** The signed-in Team's row, or null if it hasn't been created yet. Throws when signed out. */
-export async function getTeam(
+/**
+ * For queries: the signed-in user and Team row (null until the Team's first
+ * write), or null when signed out. Queries return null rather than throwing
+ * when signed out, so live pages don't break the moment a session ends.
+ */
+export async function getTeamIfSignedIn(
   ctx: QueryCtx,
-): Promise<{ userId: Id<"users">; team: Doc<"teams"> | null }> {
-  const userId = await requireUserId(ctx);
+): Promise<{ userId: Id<"users">; team: Doc<"teams"> | null } | null> {
+  const userId = await getAuthUserId(ctx);
+  if (userId === null) return null;
   const team = await ctx.db
     .query("teams")
     .withIndex("by_userId", (q) => q.eq("userId", userId))

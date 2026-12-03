@@ -10,25 +10,25 @@ afterEach(() => {
 const MONTH = "2026-12";
 
 describe("signed out", () => {
-  test("every public function refuses, except teams.current which returns null", async () => {
+  test("queries return null and mutations refuse", async () => {
     const t = setup();
     // Something to point at, owned by a real Team
     const { as } = await registerTeam(t, "Robo Rams");
     const computerId = await as.mutation(api.computers.create, { name: "Pit Laptop", folderName: "2026-robot" });
 
     expect(await t.query(api.teams.current, {})).toBeNull();
-    await expect(t.query(api.computers.list, {})).rejects.toThrow(/NOT_SIGNED_IN/);
+    expect(await t.query(api.computers.list, {})).toBeNull();
+    expect(await t.query(api.catalog.get, {})).toBeNull();
+    expect(await t.query(api.aiUsage.current, { month: MONTH })).toBeNull();
     await expect(t.mutation(api.computers.create, { name: "x", folderName: "y" })).rejects.toThrow(/NOT_SIGNED_IN/);
     await expect(t.mutation(api.computers.rename, { computerId, name: "x" })).rejects.toThrow(/NOT_SIGNED_IN/);
     await expect(t.mutation(api.computers.setFolder, { computerId, folderName: "y" })).rejects.toThrow(/NOT_SIGNED_IN/);
     await expect(t.mutation(api.computers.remove, { computerId })).rejects.toThrow(/NOT_SIGNED_IN/);
-    await expect(t.query(api.catalog.get, {})).rejects.toThrow(/NOT_SIGNED_IN/);
-    await expect(t.query(api.aiUsage.current, { month: MONTH })).rejects.toThrow(/NOT_SIGNED_IN/);
 
     // Nothing changed
     const list = await as.query(api.computers.list, {});
     expect(list).toHaveLength(1);
-    expect(list[0].name).toBe("Pit Laptop");
+    expect(list![0].name).toBe("Pit Laptop");
   });
 
   test("signing out ends access for that session", async () => {
@@ -36,8 +36,9 @@ describe("signed out", () => {
     const { as, tokens } = await registerTeam(t, "Robo Rams");
     await as.mutation(api.computers.create, { name: "Pit Laptop", folderName: "2026-robot" });
     await t.mutation(api.auth.signOut, { refreshToken: tokens.refreshToken! });
-    await expect(as.query(api.computers.list, {})).rejects.toThrow(/NOT_SIGNED_IN/);
+    expect(await as.query(api.computers.list, {})).toBeNull();
     expect(await as.query(api.teams.current, {})).toBeNull();
+    await expect(as.mutation(api.computers.create, { name: "x", folderName: "y" })).rejects.toThrow(/NOT_SIGNED_IN/);
   });
 });
 
@@ -80,17 +81,17 @@ describe("computers", () => {
 
     const pit = await as.mutation(api.computers.create, { name: "  Pit Laptop ", folderName: " 2026-robot " });
     await as.mutation(api.computers.create, { name: "Lab Desktop", folderName: "robot-code" });
-    let list = await as.query(api.computers.list, {});
+    let list = (await as.query(api.computers.list, {}))!;
     expect(list.map((c) => c.name)).toEqual(["Pit Laptop", "Lab Desktop"]);
     expect(list[0].project).toMatchObject({ title: "2026-robot", folderName: "2026-robot" });
 
     await as.mutation(api.computers.rename, { computerId: pit, name: "Pit Laptop 2" });
     await as.mutation(api.computers.setFolder, { computerId: pit, folderName: "2026-robot-v2" });
-    list = await as.query(api.computers.list, {});
+    list = (await as.query(api.computers.list, {}))!;
     expect(list[0]).toMatchObject({ name: "Pit Laptop 2", project: { folderName: "2026-robot-v2", title: "2026-robot-v2" } });
 
     await as.mutation(api.computers.remove, { computerId: pit });
-    list = await as.query(api.computers.list, {});
+    list = (await as.query(api.computers.list, {}))!;
     expect(list.map((c) => c.name)).toEqual(["Lab Desktop"]);
     // Its Project went with it
     const projects = await t.run((ctx) => ctx.db.query("projects").collect());
@@ -124,8 +125,8 @@ describe("Team isolation", () => {
     const aComputer = await a.as.mutation(api.computers.create, { name: "Pit Laptop", folderName: "2026-robot" });
     await b.as.mutation(api.computers.create, { name: "B Laptop", folderName: "b-robot" });
 
-    expect((await b.as.query(api.computers.list, {})).map((c) => c.name)).toEqual(["B Laptop"]);
-    expect((await a.as.query(api.computers.list, {})).map((c) => c.name)).toEqual(["Pit Laptop"]);
+    expect((await b.as.query(api.computers.list, {}))!.map((c) => c.name)).toEqual(["B Laptop"]);
+    expect((await a.as.query(api.computers.list, {}))!.map((c) => c.name)).toEqual(["Pit Laptop"]);
 
     await expect(b.as.mutation(api.computers.rename, { computerId: aComputer, name: "Mine now" })).rejects.toThrow(/COMPUTER_NOT_FOUND/);
     await expect(b.as.mutation(api.computers.setFolder, { computerId: aComputer, folderName: "x" })).rejects.toThrow(/COMPUTER_NOT_FOUND/);
@@ -223,7 +224,7 @@ describe("catalog", () => {
     expect(first.hardwareDevices).toEqual({ added: 2, updated: 0, removed: 0 });
     expect(first.deviceParameters).toEqual({ added: 3, updated: 0, removed: 0 });
 
-    const catalog = await as.query(api.catalog.get, {});
+    const catalog = (await as.query(api.catalog.get, {}))!;
     expect(catalog.hardwareDevices.map((d) => d.slug)).toEqual(["talonfx", "pigeon2"]);
     expect(catalog.hardwareDevices[0].params.map((p) => p.slug)).toEqual(["talonfx-id", "talonfx-brake"]);
     expect(catalog.hardwareDevices[1].params.map((p) => p.slug)).toEqual(["pigeon2-id"]);
@@ -249,7 +250,7 @@ describe("catalog", () => {
     expect(result.hardwareDevices.removed).toBe(1);
     expect(result.deviceParameters.removed).toBe(1);
     expect(result.commonClasses.removed).toBe(1);
-    const catalog = await as.query(api.catalog.get, {});
+    const catalog = (await as.query(api.catalog.get, {}))!;
     expect(catalog.hardwareDevices).toHaveLength(1);
     expect(catalog.hardwareDevices[0].tooltip).toBe("Brushless motor");
     expect(catalog.hardwareDevices[0].params.map((p) => p.slug)).toEqual(["talonfx-brake", "talonfx-id"]);
@@ -267,7 +268,7 @@ describe("catalog", () => {
     const t = setup();
     const { as } = await registerTeam(t, "Robo Rams");
     await t.mutation(internal.catalog.seed, catalogSeed);
-    const catalog = await as.query(api.catalog.get, {});
+    const catalog = (await as.query(api.catalog.get, {}))!;
     expect(catalog.hardwareDevices).toHaveLength(catalogSeed.hardwareDevices.length);
     expect(catalog.hardwareDevices.flatMap((d) => d.params)).toHaveLength(catalogSeed.deviceParameters.length);
     expect(catalog.commonClasses).toHaveLength(catalogSeed.commonClasses.length);
