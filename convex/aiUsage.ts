@@ -2,9 +2,21 @@
 // assistant request, counted per Team per calendar month (UTC).
 import { internalMutation, query } from "./_generated/server";
 import { ConvexError, v } from "convex/values";
+import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
+import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { DEFAULT_MONTHLY_AI_LIMIT, getTeamIfSignedIn, MONTH_PATTERN, monthOf, teamForUser } from "./lib/team";
+
+/**
+ * Per Team, so one tab (or a script) can't fire AI requests in a loop: up to 3 in
+ * quick succession, then one every 6 seconds.
+ */
+export const aiRateLimiter = new RateLimiter(components.rateLimiter, {
+  aiRequest: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 3 },
+});
+
+const budget = { month: v.string(), used: v.number(), limit: v.number() };
 
 async function usageRow(ctx: MutationCtx, teamId: Id<"teams">, month: string) {
   return await ctx.db
@@ -37,14 +49,15 @@ export const current = query({
 
 /**
  * Check and count one AI request in a single step, before the model is called.
- * Refuses when the Team's limit for this month is reached. Called by the AI
- * actions with the signed-in user's id.
+ * Refuses when the Team's limit for this month is reached, or when the Team is
+ * sending requests too fast. Called by the AI actions with the signed-in user's id.
  */
 export const reserve = internalMutation({
   args: { userId: v.id("users") },
   returns: v.union(
-    v.object({ ok: v.literal(true), month: v.string(), used: v.number(), limit: v.number() }),
-    v.object({ ok: v.literal(false), month: v.string(), used: v.number(), limit: v.number() }),
+    v.object({ ok: v.literal(true), ...budget }),
+    v.object({ ok: v.literal(false), reason: v.literal("BUDGET_USED_UP"), ...budget }),
+    v.object({ ok: v.literal(false), reason: v.literal("RATE_LIMITED"), retryAfterMs: v.number(), ...budget }),
   ),
   handler: async (ctx, { userId }) => {
     const team = await teamForUser(ctx, userId);
@@ -52,7 +65,11 @@ export const reserve = internalMutation({
     const row = await usageRow(ctx, team._id, month);
     const used = row?.count ?? 0;
     if (used >= team.monthlyAiLimit) {
-      return { ok: false as const, month, used, limit: team.monthlyAiLimit };
+      return { ok: false as const, reason: "BUDGET_USED_UP" as const, month, used, limit: team.monthlyAiLimit };
+    }
+    const rate = await aiRateLimiter.limit(ctx, "aiRequest", { key: team._id });
+    if (!rate.ok) {
+      return { ok: false as const, reason: "RATE_LIMITED" as const, retryAfterMs: rate.retryAfter, month, used, limit: team.monthlyAiLimit };
     }
     if (row === null) {
       await ctx.db.insert("aiUsage", { teamId: team._id, month, count: 1 });

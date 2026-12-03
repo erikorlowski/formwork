@@ -14,7 +14,9 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
     "@convex-dev/auth": "2.1.0",
+    "@convex-dev/rate-limiter": "0.3.2",
     "convex": "1.51.0"
   },
   "devDependencies": {

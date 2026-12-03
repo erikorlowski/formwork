@@ -166,7 +166,7 @@ describe("AI budget", () => {
     for (const used of [1, 2, 3]) {
       expect(await t.mutation(internal.aiUsage.reserve, { userId })).toEqual({ ok: true, month: MONTH, used, limit: 3 });
     }
-    expect(await t.mutation(internal.aiUsage.reserve, { userId })).toEqual({ ok: false, month: MONTH, used: 3, limit: 3 });
+    expect(await t.mutation(internal.aiUsage.reserve, { userId })).toEqual({ ok: false, reason: "BUDGET_USED_UP", month: MONTH, used: 3, limit: 3 });
     expect(await as.query(api.aiUsage.current, { month: MONTH })).toEqual({ month: MONTH, used: 3, limit: 3 });
   });
 

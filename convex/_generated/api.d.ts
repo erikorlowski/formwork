@@ -8,10 +8,13 @@
  * @module
  */
 
+import type * as ai from "../ai.js";
 import type * as aiUsage from "../aiUsage.js";
 import type * as auth from "../auth.js";
 import type * as catalog from "../catalog.js";
 import type * as computers from "../computers.js";
+import type * as lib_aiModel from "../lib/aiModel.js";
+import type * as lib_aiPrompts from "../lib/aiPrompts.js";
 import type * as lib_team from "../lib/team.js";
 import type * as teams from "../teams.js";
 import type * as users from "../users.js";
@@ -23,10 +26,13 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  ai: typeof ai;
   aiUsage: typeof aiUsage;
   auth: typeof auth;
   catalog: typeof catalog;
   computers: typeof computers;
+  "lib/aiModel": typeof lib_aiModel;
+  "lib/aiPrompts": typeof lib_aiPrompts;
   "lib/team": typeof lib_team;
   teams: typeof teams;
   users: typeof users;
@@ -62,4 +68,5 @@ export declare const components: {
   auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
   authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
   authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

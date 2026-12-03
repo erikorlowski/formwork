@@ -5,6 +5,7 @@ import { convexTest } from "convex-test";
 import authTest from "@convex-dev/auth/test";
 import usernameTest from "@convex-dev/auth/components/username/test";
 import passwordTest from "@convex-dev/auth/components/password/test";
+import { register as registerRateLimiter } from "@convex-dev/rate-limiter/test";
 import schema from "./schema";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -18,6 +19,7 @@ export function setup() {
   authTest.registerCore(t);
   usernameTest.registerUsername(t);
   passwordTest.registerPassword(t);
+  registerRateLimiter(t, "rateLimiter");
   return t;
 }
 
