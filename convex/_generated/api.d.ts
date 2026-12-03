@@ -8,7 +8,12 @@
  * @module
  */
 
+import type * as aiUsage from "../aiUsage.js";
 import type * as auth from "../auth.js";
+import type * as catalog from "../catalog.js";
+import type * as computers from "../computers.js";
+import type * as lib_team from "../lib/team.js";
+import type * as teams from "../teams.js";
 import type * as users from "../users.js";
 
 import type {
@@ -18,7 +23,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  aiUsage: typeof aiUsage;
   auth: typeof auth;
+  catalog: typeof catalog;
+  computers: typeof computers;
+  "lib/team": typeof lib_team;
+  teams: typeof teams;
   users: typeof users;
 }>;
 
