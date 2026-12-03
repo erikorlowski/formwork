@@ -274,3 +274,14 @@ describe("catalog", () => {
     expect(catalog.commonClasses).toHaveLength(catalogSeed.commonClasses.length);
   });
 });
+
+describe("changing a Team's AI limit (internal)", () => {
+  test("by team name, in any case; unknown names change nothing", async () => {
+    const t = setup();
+    const { as } = await registerTeam(t, "Robo Rams");
+    expect(await t.mutation(internal.teams.setMonthlyAiLimit, { teamName: "robo rams", limit: 300 })).toEqual({ name: "Robo Rams", monthlyAiLimit: 300 });
+    expect(await as.query(api.teams.current, {})).toEqual({ name: "Robo Rams", monthlyAiLimit: 300 });
+    expect(await t.mutation(internal.teams.setMonthlyAiLimit, { teamName: "Nobody", limit: 5 })).toBeNull();
+    await expect(t.mutation(internal.teams.setMonthlyAiLimit, { teamName: "Robo Rams", limit: -1 })).rejects.toThrow(/INVALID_LIMIT/);
+  });
+});
