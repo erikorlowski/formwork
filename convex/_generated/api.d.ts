@@ -9,7 +9,6 @@
  */
 
 import type * as auth from "../auth.js";
-import type * as phase1Test from "../phase1Test.js";
 import type * as users from "../users.js";
 
 import type {
@@ -20,7 +19,6 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
-  phase1Test: typeof phase1Test;
   users: typeof users;
 }>;
 
