@@ -2,9 +2,9 @@
 
 Where a team member browses their Robot Code Project, reads and edits a File, and uses the two AI features. It covers Workflows 5 (Switch Computer), 7 (Browse and open a File), 11 (AI Line assistant), 12 (Ask AI), 14 (Edit and save a File) and 15 (See the Team's AI budget), and is the starting point for the three Create pages.
 
-Status: **built (prototype), merged into main** in Framer. It uses sample project data (`sampleProject.tsx`), sample AI answers and a sample AI budget. Save updates the in-app copy only; it doesn’t write to disk yet. The section **"Production with Convex"** at the end says what changes next.
+Status: **built with Convex** on the Framer branch `convex-integration` (not merged into main yet). It reads and writes the real project folder on disk, the AI answers come from Convex actions, and the AI budget is live. The section **"Built with Convex"** at the end summarizes how.
 
-**Code files in Framer:** `FileTree.tsx`, `CodeView.tsx` and `AskAIPanel.tsx` (components), plus `explorerStore.tsx` (shared store), `sampleProject.tsx` (sample Folders and Files), `aiBudget.tsx` (the Team AI budget meter and its sample numbers), `formworkTheme.tsx` (colors, fonts, icons) and `closeTab.tsx` (override for closing an editor tab).
+**Code files in Framer:** `FileTree.tsx`, `CodeView.tsx` and `AskAIPanel.tsx` (components), plus `explorerStore.tsx` (shared store), `robotProject.tsx` (the project folder on disk), `aiContext.tsx` (which Files go with an AI request), `aiBudget.tsx` (the Team AI budget meter, live from Convex), `workspace.tsx` (the selected Computer), `convexClient.tsx` (Convex and sign-in), `formworkTheme.tsx` (colors, fonts, icons), `formworkUI.tsx` (code versions of Message, Button, Spinner…) and `sampleProject.tsx` (sample Files, shown only on the Framer canvas).
 
 ---
 
@@ -58,7 +58,8 @@ The Code View, AI Suggestion and Ask AI Panel need to be code components because
 
 - **Read-only.** Turn off drag and drop with `disableDrag` and `disableDrop`, and inline renaming with `disableEdit`.
 - **One selection at a time** (`disableMultiSelection`).
-- **Opening a File:** `onActivate` fires on click, or on Enter from the keyboard. It writes the File to the shared store.
+- **Opening a File:** `onActivate` fires on click, or on Enter from the keyboard. It writes the File to the shared store, which reads it from disk.
+- **Lazy:** a folder's contents are read from disk the first time it's opened. `src` down to `subsystems` and `commands` open on load.
 - **Kept from react-arborist:** keyboard navigation (arrow keys, Enter), expand and collapse, ARIA roles for screen readers, and the `searchTerm` filter for a later "find file" box.
 - **Size:** react-arborist needs a fixed height and width so it stays fast. The component measures its own container and passes those sizes in.
 - **Look:** a custom row renderer draws each row in FormWork's style:
@@ -73,26 +74,27 @@ Each tree item carries what the other components need:
 
 ```ts
 type TreeItem = {
-  id: string            // File or Folder slug
-  name: string          // Title, e.g. "Intake.java"
-  path: string          // folder path inside the project, e.g. "src/main/java/frc/robot/subsystems"
+  id: string            // path inside the project, e.g. "src/main/java/frc/robot/subsystems/Intake.java"
+  name: string          // e.g. "Intake.java"
+  path: string          // the folder it's in, e.g. "src/main/java/frc/robot/subsystems"
   kind: "folder" | "file"
   children?: TreeItem[] // folders only
+  loaded?: boolean      // folders: whether their contents have been read from disk
 }
 ```
 
 ### Where the data comes from
 
-| Stage | Source |
+| Where | Source |
 |---|---|
-| **Prototype** | Sample data built into the component, matching the Folders and Files CMS collections. Framer doesn't let custom code read the CMS directly, so the tree can't load those collections itself. |
-| **Real product** | The folder chosen with the Folder Picker, read directly from disk through the browser's file access (Workflow 7). **Decided: nothing about Folders or Files is stored in Convex.** The disk is the only copy, so there's nothing to sync when files change in VS Code. |
+| **Live site** | The folder chosen with the Folder Picker, read directly from disk through the browser's file access (Workflow 7). **Nothing about Folders or Files is stored in Convex.** The disk is the only copy, so there's nothing to sync when files change in VS Code. Skipped: `build`, `bin`, `out`, `node_modules`, `simgui`, `ctre_sim` and hidden folders (`.gradle`, `.git`, `.idea`, `.vscode`, `.wpilib`…). |
+| **Framer canvas** | The sample project in `sampleProject.tsx`, because the canvas has no folder on disk. It's for designing the layout only. |
 
 ### Out of scope: renaming, moving, deleting
 
 The tree doesn't change anything on disk. react-arborist only updates the screen, so supporting these later would need FormWork's own code to:
 1. **Change the files on disk.** Browser support for renaming and moving files is uneven, and folders have to be copied and then deleted.
-2. **Update the Folders and Files records.**
+2. ~~Update the Folders and Files records.~~ (No longer needed: nothing about Files is stored.)
 3. **Update the Java code.** That means class names, `package` lines, and the `import`s in other files.
 4. **Notice changes made in other editors.** Browsers have no dependable way to watch a folder yet.
 
@@ -185,7 +187,7 @@ A FormWork theme built with CodeMirror's `EditorView.theme(…, { dark: true })`
 
 ### Editing and saving
 
-**Decision: option A, editable with Save.** This is Workflow 14, "Edit and save a File". The two options that were considered:
+**Decision: option A, editable with Save.** This is Workflow 14, "Edit and save a File". **Built:** Save (Ctrl/Cmd+S) writes the File to disk. Before writing, it checks whether the File changed on disk since it was opened (its last-modified time and text); if it did, a bar under the header asks: **Overwrite**, **Reload** (lose the changes here) or **Cancel**. The two options that were considered:
 
 | Option | What it means |
 |---|---|
@@ -214,18 +216,24 @@ Framer interactions can't pass a value such as "this File" from one component to
 | Ask AI Panel | the File to open from a Location Link | the open File, and the list of all Files for search |
 
 - **Changing trees later:** this isn't tied to react-arborist. Replacing the tree would change one line in it.
-- **The real product** would also put the open File's slug in the page address, e.g. `?file=intake-java`, so a refresh reopens it.
+- **Built:** the open File's path is in the page address, e.g. `?file=src/main/java/frc/robot/subsystems/Intake.java`, so a refresh reopens it.
 
 ---
 
-## States to design
+## States (built)
+
+Messages use the code versions of the Message and Button components (`formworkUI.tsx`).
 
 - **No File open:** Empty State in the Code View, "Open a file from the tree".
-- **Project not found at the code path:** Error Message with **Edit Code Path** (goes to Home) and **Switch Computer**.
-- **Folder access not granted:** Message asking the team member to choose the folder again.
+- **Opening the project / a File:** Spinner, "Opening the project…" / "Opening Intake.java…".
+- **Project not found at the code path:** Error Message "The project could not be found at this location" with **Edit Code Path** (goes to Home) and **Switch Computer**.
+- **Folder access not granted** (the browser asks again after it's been closed): Warning Message "Allow FormWork to open {folder}" with **Allow access** and **Choose folder**.
+- **This browser hasn't opened the folder yet:** Info Message with **Choose folder** and **Switch Computer**.
+- **Browser without folder access, or Framer's preview:** "Use Chrome or Edge…" / "Open the published site to choose a folder".
 - **Empty project or no Java files:** the tree shows what's there, with an Info Message.
-- **File can't be shown** (binary or deleted): Message in the Code View.
-- **AI working, answered, failed, or missing context:** see Workflows 11 and 12.
+- **File can't be shown** (binary, over 2 MB, or deleted): Message in the Code View.
+- **File changed on disk before Save:** the Overwrite / Reload / Cancel bar.
+- **AI working, answered, failed, missing context, budget used up:** see Workflows 11, 12 and 15.
 
 ---
 
@@ -249,36 +257,33 @@ Framer interactions can't pass a value such as "this File" from one component to
    - **Not tested:** Framer's own Preview, since that needs a preview publish. It runs the same browser code as the standalone test.
 2. ~~**Editing in the Code View.**~~ **Decided: option A.** The Code View is editable, with Save (Workflow 14).
 3. **Ask AI Panel width.** *Built as:* fixed at 360px, with a collapse button that shrinks it to a 48px strip. Resizing can come later.
-4. **Prototype AI answers.** *Built as:* sample answers. Ask AI recognizes questions about buttons, current limits and errors. The AI Line assistant can add the missing `;`, a current limit, or the X button binding. Everything else gets a placeholder that says the AI isn’t connected yet.
+4. ~~**Prototype AI answers.**~~ *Built:* real answers from Convex actions (`ai.askAI`, `ai.lineAssist`); the sample answers are removed.
 5. **Breakpoints.** *Built as:* desktop only (1200px). Three columns don’t fit a phone. The Code View switches to compact header buttons when it’s narrow.
 
 ---
 
-## Team AI budget (built, sample numbers)
+## Team AI budget (built, live from Convex)
 
 Both AI tools show how much of the Team's monthly AI budget has been used (Workflow 15).
 
 - **Where:** in the Ask AI Panel, above the question box; in the AI Line assistant, at the bottom of the suggestion box.
 - **Shows:** "Team AI budget" with a bar and "124 of 200 requests this month". The bar is AI purple, turns Status/Warning at 80% ("AI budget almost used up") and Status/Error at 100% ("AI budget used up").
 - **Counting:** one request per Ask AI question or AI Line assistant request.
-- **Code:** `aiBudget.tsx` holds the numbers and exports `AIBudgetMeter` (React, for the Ask AI Panel) and `budgetMeterElement()` (plain DOM, for the AI Line assistant, which CodeMirror draws). Both tools only read from it, so swapping in Convex there updates both.
-- **Prototype:** sample numbers, and nothing is blocked at 100%.
-- **Decided for production:** the count and the limit live in Convex per Team per month, and at 100% both AI tools stop sending requests until the next month.
+- **Code:** `aiBudget.tsx` watches `aiUsage.current` in Convex and exports `AIBudgetMeter` (React, for the Ask AI Panel) and `budgetMeterElement()` (plain DOM, for the AI Line assistant, which CodeMirror draws; it updates live too).
+- **Enforced on the server:** the count and the limit live in Convex per Team per calendar month (UTC). Each request is checked and counted before the model is called and refused at the limit; a failed call gives it back. At 100% both AI tools turn off and say when the budget starts again. The limit is the Team's `monthlyAiLimit` (default 200).
 
 ---
 
-## Production with Convex
+## Built with Convex
 
-What changes when the prototype is connected to Convex. The decisions are in `workflows.txt`.
+| Part | How it works |
+|---|---|
+| Sign-in | Convex Auth username-password sign-in, one account per Team. Shared by every code component and tab through `convexClient.tsx`. |
+| Teams, Computers, Projects | Convex tables, only visible to the signed-in Team |
+| Project folder | The real folder on disk, through the browser's file access. The folder permission is remembered per Computer in the browser's IndexedDB (`folderAccess.tsx`). |
+| Folders and Files | Read from disk only (`robotProject.tsx`). **Not stored in Convex.** |
+| Save and Create | Written to disk. Save checks whether the File changed on disk since it was opened. Create checks the folder for the name, writes the File and tells an open Code Explorer tab (`BroadcastChannel`). |
+| Ask AI, AI Line assistant | Convex actions call the AI model. Files are sent only with a request and never stored or logged. |
+| Team AI budget | Counted and enforced in Convex, shown live |
 
-| Part | Prototype | Production |
-|---|---|---|
-| Sign-in | Sample check in the page | Convex Auth password sign-in, one account per Team |
-| Teams, Computers, Projects | Sample data | Convex tables, only visible to the signed-in Team |
-| Project folder | Sample tree (`sampleProject.tsx`) | The real folder on disk, through the browser's file access. The folder permission is remembered per Computer in the browser's IndexedDB. |
-| Folders and Files | Sample data | Read from disk only. **Not stored in Convex.** |
-| Save and Create | In-app copy only | Written to disk. Save checks whether the File changed on disk since it was opened. |
-| Ask AI, AI Line assistant | Sample answers | A Convex action calls the AI model. Files are sent only with a request and never stored. |
-| Team AI budget | Sample numbers | Counted and enforced in Convex, shown live |
-
-**Browser support:** reading and writing the folder on disk needs the File System Access API, which works in Chrome and Edge. Other browsers should get a clear message instead of a broken page.
+**Browser support:** reading and writing the folder on disk needs the File System Access API, which works in Chrome and Edge on the published site. Other browsers, and Framer's editor preview, get a clear message instead of a broken page.

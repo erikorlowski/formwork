@@ -8,7 +8,7 @@ The goal is to build a small set of shared pieces once and reuse them everywhere
 
 **Framer component vs. code component:** most of these are ordinary Framer components with variants. A few need typing, scrolling through long text, or reading files, which Framer's built-in components can't do; those are marked **Code component** and would be written in React.
 
-**Status:** all six pages are built as a prototype and merged into **main** in Framer. The prototype uses sample data. For production, the data moves to Convex as decided in `workflows.txt`: Teams, Computers and Projects in Convex; robot code read and written on disk only; AI through Convex actions with a Team AI budget; and the Hardware Device, Device Parameter and Common Class catalog in Convex tables instead of the Framer CMS.
+**Status:** all six pages are built and connected to Convex on the Framer branch **`convex-integration`** (main still has the prototype): Teams, Computers and Projects in Convex; robot code read and written on disk only; AI through Convex actions with a Team AI budget; and the Hardware Device, Device Parameter and Common Class catalog in Convex tables, seeded from the Framer CMS. The canvas components keep their design; code overrides (`teamOverrides.tsx`) and code components supply the data and actions. See section 8 for how each page is wired.
 
 ---
 
@@ -47,7 +47,8 @@ A labelled text field with room for help or error text.
   - Controls: Label, Helper Text, Show Helper, Error Text
 - **Also built:** **Text Field** (code component, `TextField.tsx`), the same field written in code.
   - Adds a Password type that hides what's typed, a Placeholder control, and an **On Submit** event that fires when Enter is pressed
-  - Used for the login form's Team name and Password fields
+  - A **Field** control (Team name, Password, Confirm password, Computer name) keeps the value in a shared store (`homeStore.tsx`), so buttons and overrides can read and clear it
+  - Used for the log-in and Register Team fields, and Home's Computer name (which replaced the canvas Text Input there: code can't read a canvas Text Input's value)
 - **Not yet:** Multi-line
 
 ### Folder Picker — [x] Created in Framer (code component, `FolderPicker.tsx`)
@@ -56,7 +57,9 @@ Replaces typing a path. A **Choose folder** button opens the computer's folder c
 - **Used for:** the robot code folder when setting up a new Computer, and **Edit Code Path** on a List Row
 - **Workflows:** 3, 6
 - **Limit:** browsers only reveal the folder's name, never its full path on disk. The real product will need to keep the browser's access to the folder rather than store a path string.
-- **Decided for production:** the folder access (a `FileSystemDirectoryHandle`) is remembered in the browser's IndexedDB for each Computer. Convex only stores the folder's name for display.
+- **Built:** the folder access (a `FileSystemDirectoryHandle`) is remembered in the browser's IndexedDB for each Computer (`folderAccess.tsx`). Convex only stores the folder's name for display.
+- **Target** control (New computer, Change a computer's folder) hands the chosen folder to the Home page to save.
+- The folder-upload fallback is removed (it couldn't be remembered or written to). Where the picker can't open (other browsers, Framer's preview), it says why.
 
 ### Type Picker — see section 4.4 for the current plan
 A dropdown that lists options from the CMS and also accepts a typed-in value. **Code component** (Framer's built-in dropdown doesn't allow typing your own value).
@@ -114,7 +117,7 @@ An inline notice above or below a form or panel.
 
 Built from the primitives, and each used on more than one page.
 
-### Top Bar — [~] Partly created in Framer (Workspace variant added for Code Explorer; Create tab still to do)
+### Top Bar — [x] Created in Framer (all four variants). Overrides `withTeamTopBar` (Home) and `withWorkspaceTopBar` (Code Explorer, Create Page layout) fill in the Team, Computer and folder from Convex and handle Log out; Code Explorer and the Create pages go to Home when no Team is signed in or no Computer is selected.
 - **Built so far:**
   - Logged out and Logged in variants
   - Controls: Team Name, On Log Out
@@ -140,7 +143,7 @@ A titled container that groups related fields and actions.
 - **Used for:** the login form, the Register Team form, the "Set up a new Computer" form, and each section on the Create pages (Name, Hardware Devices, Methods, Subsystems)
 - **Workflows:** 1, 2, 3, 8, 9, 10
 
-### List Row — [~] Partly created in Framer
+### List Row — [~] Partly created in Framer. Has **On Edit Folder** and **On Save Folder** events (from Edit Code Path and Save). On Home it's repeated once per Computer by the `ComputerList.tsx` code component, which takes the List Row, Empty State and Confirm Dialog through slots and fills in their controls.
 - **Built so far:**
   - Default: selectable, with **Edit Code Path** and **Remove**
   - Editing: shows the path field with **Save** and **Cancel**
@@ -322,7 +325,7 @@ Status: **all three Create pages built (prototype)** and merged into main: Creat
 
 Three things learned while building Code Explorer shape these pages:
 1. **The forms grow and shrink.** Team members add and remove Hardware Devices, methods and parameters. Framer's own components can't add or remove rows at runtime, so the forms are code components.
-2. **Framer code can't read the CMS.** The Hardware Device, Device Parameter and Common Class lists live in the CMS. Code components get them from a catalog file that I generate from the CMS (see 4.5), so the CMS stays the one place to edit them.
+2. **Framer code can't read the CMS.** The Hardware Device, Device Parameter and Common Class lists are edited in the CMS and seeded into Convex (`scripts/build-catalog-seed.mjs`, `npm run seed:catalog` in the git repo); the Create pages load them from Convex (`catalog.tsx`).
 3. **Code components can't contain Framer components.** So the form's buttons, badges and messages come from a small shared UI kit written in code (4.5), styled to match the Framer Button, Badge, Message and Text Field exactly.
 
 ### 4.2 How a Create page is laid out
@@ -462,7 +465,7 @@ One device in the Subsystem.
 - **Shows:** the parameter's name, its Tooltip, and a Text Field (Code)
 - **Checks:** required values filled in; numbers where a number is expected, e.g. Device ID
 
-#### Subsystem Picker — code component (Create Command) — [x] Created (in `CreateFormParts.tsx`). Lists the sample project's Subsystems plus any created in this browser (marked "New"). Generated Subsystems are sorted by name, and the Command can't share a name with a Subsystem it uses.
+#### Subsystem Picker — code component (Create Command) — [x] Created (in `CreateFormParts.tsx`). Lists the real `.java` Files in the project's subsystems folder on disk, sorted by name. The Command can't share a name with a Subsystem it uses.
 A checklist of the project's Subsystems. It replaces the earlier plan to use List Row's With checkbox variant, because it lives inside the Create Form code component.
 - **Lists:** every `.java` File in the project's subsystems folder
 - **Each row:** Checkbox, the Subsystem's name, and its file path
@@ -485,13 +488,16 @@ A checklist of the project's Subsystems. It replaces the earlier plan to use Lis
 | `formworkUI.tsx` | Code versions of the Framer primitives: Button, Icon Button, Badge, Checkbox, Tooltip, Message, Spinner. Built on `formworkTheme.tsx` so they match the Framer components exactly. Code View and Ask AI Panel can move to it too. |
 | `createStore.tsx` | The form's state (name, devices, methods, chosen Subsystems) and its validation results. Shared by every piece of the Create Form. |
 | `javaGenerator.tsx` | Turns the form state into the Java File, one function per page kind. They share the helpers for `package`, imports, fields, constructors and methods. |
-| `javaCatalog.tsx` | The Hardware Device, Device Parameter and Common Class records, generated from the Framer CMS. **Prototype only.** For production these lists move to Convex tables and the Create pages load them from there, so this file and the CMS collections are no longer the source. |
+| `catalog.tsx` | The Hardware Device, Device Parameter and Common Class lists, live from Convex (replaced `javaCatalog.tsx`). |
 | `javaEditorSetup.tsx` | The CodeMirror theme, Java colors and settings, moved out of `CodeView.tsx` so Code View and Java Preview share them. Two setups: **editable**, for Code View (typing, Save, syntax errors, AI Line assistant), and **read-only**, for Java Preview (colors, line numbers and selection only). |
-| `sampleProject.tsx` (exists) | The project's File list. Used for the duplicate-name check and the Subsystem list. **Prototype only;** production reads the real project folder on disk. |
-| `projectBridge.tsx` | Tells an open Code Explorer tab about a File made on a Create page (`BroadcastChannel`), and keeps created Files in the browser's localStorage. **Prototype only;** in production the File is written to disk and Code Explorer only needs the "created" message. |
-| `aiBudget.tsx` | The Team AI budget meter shown in both AI tools (`AIBudgetMeter` and `budgetMeterElement()`), with sample numbers. For production it reads the count and limit from Convex. |
+| `robotProject.tsx` | The project folder on disk: lazy tree, reading and writing Files, the duplicate-name check, the Create folders (`createFolders`). |
+| `sampleProject.tsx` | Sample Files shown only on the Framer canvas, where there's no folder on disk. |
+| `projectBridge.tsx` | Tells an open Code Explorer tab about a File a Create page just wrote to disk (`BroadcastChannel`). |
+| `aiBudget.tsx` | The Team AI budget meter shown in both AI tools (`AIBudgetMeter` and `budgetMeterElement()`), live from Convex. |
 
-**Talking to Code Explorer.** The Create pages open in a new tab, which doesn't share memory with the Code Explorer tab. So **Create** sends a message between tabs (the browser's `BroadcastChannel`). Code Explorer then adds the File to the tree, opens it, and shows a short "Created Intake.java" message. In the prototype the File isn't written to disk, the same as Save. In production, the Create page writes the File to disk itself, using the folder access remembered in IndexedDB (shared by both tabs, since they're on the same site).
+**Also (Convex and Home):** `convexClient.tsx` (one Convex client and sign-in for the page, function references, which deployment by hostname), `workspace.tsx` (the selected Computer, Team and Computers), `homeStore.tsx` (Home and Register Team state and actions), `folderAccess.tsx` (folder picker, IndexedDB, permission), `aiContext.tsx` (which Files go with an AI request), `ComputerList.tsx` (the computer list on Home) and `teamOverrides.tsx` (the overrides on Home, Register Team and the Top Bars).
+
+**Talking to Code Explorer.** The Create pages open in a new tab, which doesn't share memory with the Code Explorer tab. The Create page writes the File to disk itself, using the folder access remembered in IndexedDB (shared by both tabs, since they're on the same site), then sends a message between tabs (the browser's `BroadcastChannel`). Code Explorer re-reads that folder, opens the File, and shows a short "Created Intake.java" message.
 
 ### 4.6 What's shared, at a glance
 
@@ -543,3 +549,14 @@ Seven of the eleven pieces are on all three pages. Create Base Java Class has no
   - Commands go in `src/main/java/frc/robot/commands`
   - Base Java Classes go in the `robot` folder, `src/main/java/frc/robot`, with no folder choice
 - ~~Command skeleton options~~ **Decided:** every Command gets all four methods, `initialize`, `execute`, `end` and `isFinished`. `isFinished` returns `false` by default.
+
+## 8. How the pages are wired to Convex
+
+| Page | Wiring |
+|---|---|
+| **Home** | `withSignedOutView` / `withSignedInView` show the right view by sign-in state. Log in: `withLogInTeamName`, `withLogInPassword`, `withLogInButton`, `withLogInError` (the Message). Computers: `ComputerList.tsx` (List Row, Empty State and Confirm Dialog in slots). New computer: Text Field (Field: Computer name, `withComputerName`), Folder Picker (Target: New computer) and `withAddComputerButton`. Top Bar: `withTeamTopBar`. |
+| **Register Team** | `withRegisterTeamName`, `withRegisterPassword`, `withRegisterConfirmPassword`, `withRegisterButton`, `withRegisterError`; `withRegisterForm` / `withRegisterSuccess` swap the form for the Success card, whose Message and Button get `withRegisterSuccessMessage` / `withRegisterSuccessButton`. |
+| **Code Explorer** | File Tree, Code View and Ask AI Panel read the project from disk (`robotProject.tsx`) and the AI from Convex. Top Bar: `withWorkspaceTopBar`. |
+| **Create pages** | Create Form reads the folder on disk and the catalog from Convex. The Create Page layout's Top Bar: `withWorkspaceTopBar`. |
+
+On the Framer canvas, overrides don't run, so both of Home's views and Register Team's Success card are visible there; the live site shows one at a time.
