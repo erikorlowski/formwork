@@ -1,0 +1,39 @@
+PLANNED WORKFLOWS (production plan with Convex)
+
+Decisions that apply to every workflow:
+- Sign-in: one login per Team (a shared team name and password), handled by Convex Auth's password sign-in. Passwords are only ever stored as hashes, by Convex Auth.
+- Robot code stays on disk: the browser reads and writes the team's Robot Code Project directly on the computer, through the browser's file access (Chrome and Edge). Convex stores Teams, Computers and Projects, but never Folders, Files or file contents.
+- Folder access is remembered per browser: the browser's permission to the chosen folder is kept in that browser's local storage (IndexedDB) for each Computer. Browsers never reveal a folder's full path, so Convex stores the folder's name for display only.
+- AI runs in Convex: Ask AI and the AI Line assistant call the AI model from a Convex action. The API key is only kept in Convex. Answers and suggestions are only shown, never saved in Convex.
+- Team AI budget: every AI request counts as one request against the Team's monthly limit. At the limit, both AI tools are turned off until the next month.
+- Catalog in Convex: the Hardware Device, Device Parameter and Common Class lists live in Convex tables, and the Create pages load them from there.
+
+1. Register a Team - On the Register Team page, a team member enters a team name and password, and the system checks the name is not taken before creating a new Team account in Convex and logging the team in.
+
+2. Log in and log out - On the Home page, a team member enters the team name and password, Convex Auth checks them and either shows the Team's Computers or an error, and pressing Log out on any screen ends the session and returns to Home.
+
+3. Set up a new Computer - On the Home page, a logged-in team member enters a name for a new Computer and chooses the Robot Code Project folder on it with the Folder Picker, and the system creates a Computer record (with its Project) linked to the Team in Convex and remembers the folder access in this browser.
+
+4. Select Computer - On the Home page, a team member picks one of the Team's Computers, the browser checks it still has access to that Computer's project folder (asking the team member to allow it again, or to choose the folder, if not), and opens Code Explorer.
+
+5. Switching Computer - Selecting Switch Computer from Code Explorer returns them to Home with the Team still logged in.
+
+6. Edit the project location - On the Home page, a team member chooses a different project folder for a Computer with the Folder Picker, and the system updates that Computer's Project record in Convex and the remembered folder access in this browser.
+
+7. Browse the project and open a File - In Code Explorer, a team member browses the Folders and Files of the Robot Code Project and selects a File, and the browser reads the folder tree and the File's content directly from the computer's disk. Nothing about the files is stored in Convex.
+
+8. Create a Subsystem - On the Create Subsystem page, a team member names the Subsystem, adds Hardware Devices (from the Convex catalog) with their parameters, and defines methods, and the system checks the subsystems folder on disk for a duplicate name before writing the new Java File there.
+
+9. Create a Command - On the Create Command page, a team member names the Command and picks which Subsystems it uses from those found in the project on disk, and the system checks for a duplicate name before writing a skeleton Java File to the commands folder, with all four Command methods (isFinished returns false).
+
+10. Create a Base Java Class - On the Create Base Java Class page, a team member names the class and defines its methods, and the system checks for a duplicate name before writing the new Java File to the robot folder (src/main/java/frc/robot).
+
+11. Use the AI Line assistant - In Code Explorer, a team member asks for help at a specific line of the open File. If the Team's AI budget isn't used up, a Convex action sends that line, the surrounding File and the instruction to the AI model and returns suggested code, and the request counts against the budget. The team member accepts, edits, or rejects it. The suggestion is only displayed and is not saved in Convex. If the budget is used up, the assistant explains that and doesn't send the request.
+
+12. Ask AI - In Code Explorer, a team member types a question about their robot code. If the Team's AI budget isn't used up, a Convex action sends the question, the open File and any other Files the browser finds relevant to the AI model and returns an answer with Location Links, and the request counts against the budget. The answer is shown alongside the code and is not saved in Convex. If the budget is used up, the panel explains that and doesn't send the question.
+
+13. Remove a Computer - A logged in team member deletes a Computer the Team no longer uses from the Home page, and after the user confirms the operation the system deletes its record (and its Project record) from Convex, forgets its folder access in this browser, and it no longer appears on the Home page. The robot code on disk is not touched.
+
+14. Edit and save a File - In Code Explorer, a team member edits the open File and presses Save (or Ctrl/Cmd+S), and the browser writes the File back to disk. If the File changed on disk since it was opened (for example in VS Code), the team member is asked whether to overwrite it or reload it first.
+
+15. See the Team's AI budget - In Code Explorer, both AI tools show how many AI requests the Team has used this month out of its limit, updating live for everyone on the Team. The meter turns yellow at 80% and red at 100%, when the AI tools stop accepting requests until the next month. The limit is set per Team in Convex.
